@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Качество квалификации — Первая линия</title>
+<style>
+  :root {
+    --bg: #14171c;
+    --panel: #1c2128;
+    --line: #2a3038;
+    --ink: #e8e6e1;
+    --muted: #8b93a1;
+    --rust: #c9663a;
+    --ok: #5fa878;
+    --fail: #c05656;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 40px 24px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 16px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    margin: 0;
+  }
+  .eyebrow {
+    color: var(--rust);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+  }
+  .meta { color: var(--muted); font-size: 13px; }
+  button {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button:hover { border-color: var(--rust); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px;
+  }
+  .op-name { font-size: 15px; color: var(--muted); margin-bottom: 4px; }
+  .rate {
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1;
+    margin: 8px 0 16px;
+  }
+  .rate.na { color: var(--muted); font-size: 32px; }
+  .breakdown {
+    display: flex;
+    gap: 20px;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    font-size: 13px;
+  }
+  .stat b { display: block; font-size: 18px; }
+  .stat.success b { color: var(--ok); }
+  .stat.fail b { color: var(--fail); }
+  .stat.pending b { color: var(--muted); }
+  .error {
+    background: #2a1a1a;
+    border: 1px solid var(--fail);
+    color: #e8b0b0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Первая линия · Бурмаш</div>
+      <h1>Качество квалификации лидов</h1>
+    </div>
+    <div style="text-align:right">
+      <div class="meta" id="updated">—</div>
+      <button id="refreshBtn" onclick="loadStats(true)">Обновить</button>
+    </div>
+  </header>
+
+  <div id="content">Загрузка…</div>
+</div>
+
+<script>
+async function loadStats(forceRefresh) {
+  const btn = document.getElementById('refreshBtn');
+  const content = document.getElementById('content');
+  btn.disabled = true;
+  btn.textContent = 'Считаю…';
+
+  try {
+    const res = await fetch('/api/stats' + (forceRefresh ? '?refresh=1' : ''));
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    document.getElementById('updated').textContent =
+      'Обновлено: ' + new Date(data.computedAt).toLocaleString('ru-RU');
+
+    const cards = Object.values(data.stats).map(op => `
+      <div class="card">
+        <div class="op-name">${op.label}</div>
+        <div class="rate ${op.qualityRate === null ? 'na' : ''}">
+          ${op.qualityRate === null ? 'Нет данных' : op.qualityRate + '%'}
+        </div>
+        <div class="breakdown">
+          <div class="stat success"><b>${op.success}</b>успешных</div>
+          <div class="stat fail"><b>${op.fail}</b>провалов</div>
+          <div class="stat pending"><b>${op.pending}</b>в ожидании</div>
+        </div>
+      </div>
+    `).join('');
+
+    content.innerHTML = `<div class="cards">${cards}</div>`;
+  } catch (err) {
+    content.innerHTML = `<div class="error">Ошибка загрузки: ${err.message}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Обновить';
+  }
+}
+
+loadStats(false);
+</script>
+</body>
+</html>

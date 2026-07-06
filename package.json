@@ -1,0 +1,15 @@
+{
+  "name": "bitrix-first-line-quality",
+  "version": "1.0.0",
+  "description": "Счётчики качества квалификации лидов операторами первой линии (Bitrix24 local app)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "axios": "^1.7.4",
+    "dotenv": "^16.4.5",
+    "better-sqlite3": "^11.3.0"
+  }
+}
